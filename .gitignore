@@ -1,0 +1,21 @@
+# Секреты
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+
+# .NET
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.user
+
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Локальные данные агента
+*.db
+*.sqlite
