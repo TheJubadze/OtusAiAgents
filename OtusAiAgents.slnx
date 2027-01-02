@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PrReviewAgent/PrReviewAgent.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrReviewAgent.Tests/PrReviewAgent.Tests.csproj" />
+  </Folder>
+</Solution>
