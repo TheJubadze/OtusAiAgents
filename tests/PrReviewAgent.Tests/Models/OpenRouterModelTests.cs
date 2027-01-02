@@ -1,9 +1,12 @@
 using System.Text.Json.Nodes;
+using PrReviewAgent.Common;
+using PrReviewAgent.Http;
 using PrReviewAgent.Models;
-using PrReviewAgent.Tools;
-using static PrReviewAgent.Tests.FakeHttp;
+using PrReviewAgent.Tests.Fakes;
+using PrReviewAgent.Tools.GetPrChanges;
+using static PrReviewAgent.Tests.Fakes.FakeHttp;
 
-namespace PrReviewAgent.Tests;
+namespace PrReviewAgent.Tests.Models;
 
 public class OpenRouterModelTests
 {

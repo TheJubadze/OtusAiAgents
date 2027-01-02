@@ -1,3 +1,5 @@
+using PrReviewAgent.Common;
+
 namespace PrReviewAgent.Skills;
 
 /// <summary>Навык: инструкция (SOP) в файле SKILL.md. Такой формат понимают и другие агенты, например Copilot.</summary>

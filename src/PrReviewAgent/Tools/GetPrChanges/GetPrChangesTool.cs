@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PrReviewAgent.Common;
 using PrReviewAgent.PullRequests;
 
-namespace PrReviewAgent.Tools;
+namespace PrReviewAgent.Tools.GetPrChanges;
 
 /// <summary>Проверяет аргументы, получает PR из источника и готовит ответ для модели.</summary>
 class GetPrChangesTool(IPullRequestSource source)

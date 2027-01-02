@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace PrReviewAgent;
+namespace PrReviewAgent.Common;
 
 static class Json
 {

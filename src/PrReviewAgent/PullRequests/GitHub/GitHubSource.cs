@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using PrReviewAgent.Http;
 using PrReviewAgent.Tools;
 
-namespace PrReviewAgent.PullRequests;
+namespace PrReviewAgent.PullRequests.GitHub;
 
 class GitHubSource : IPullRequestSource
 {

@@ -1,8 +1,10 @@
 using System.Text.Json.Nodes;
+using PrReviewAgent.Common;
 using PrReviewAgent.Models;
 using PrReviewAgent.Tools;
+using PrReviewAgent.Tools.GetPrChanges;
 
-namespace PrReviewAgent;
+namespace PrReviewAgent.Agents;
 
 /// <summary>Цикл Reason → Act → Observe.</summary>
 /// <param name="sop">

@@ -1,4 +1,4 @@
-namespace PrReviewAgent;
+namespace PrReviewAgent.Configuration;
 
 /// <summary>Настройки из переменных среды. Их задаёт человек, а не модель: так она не попадёт в чужой проект.</summary>
 record Settings(

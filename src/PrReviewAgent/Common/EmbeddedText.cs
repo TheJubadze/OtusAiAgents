@@ -1,4 +1,4 @@
-namespace PrReviewAgent;
+namespace PrReviewAgent.Common;
 
 /// <summary>Читает тексты, встроенные в программу при сборке: JSON-схему и SOP.</summary>
 static class EmbeddedText

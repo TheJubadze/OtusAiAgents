@@ -1,8 +1,12 @@
+using PrReviewAgent.Common;
+using PrReviewAgent.Http;
 using PrReviewAgent.PullRequests;
-using PrReviewAgent.Tools;
-using static PrReviewAgent.Tests.FakeHttp;
+using PrReviewAgent.PullRequests.GitHub;
+using PrReviewAgent.Tests.Fakes;
+using PrReviewAgent.Tools.GetPrChanges;
+using static PrReviewAgent.Tests.Fakes.FakeHttp;
 
-namespace PrReviewAgent.Tests;
+namespace PrReviewAgent.Tests.PullRequests;
 
 public class GitHubSourceTests
 {

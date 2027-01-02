@@ -1,10 +1,12 @@
 using System.Text;
-using PrReviewAgent;
+using PrReviewAgent.Agents;
+using PrReviewAgent.Common;
+using PrReviewAgent.Configuration;
 using PrReviewAgent.Http;
 using PrReviewAgent.Models;
-using PrReviewAgent.PullRequests;
+using PrReviewAgent.PullRequests.GitHub;
 using PrReviewAgent.Skills;
-using PrReviewAgent.Tools;
+using PrReviewAgent.Tools.GetPrChanges;
 
 // Агент:             dotnet run --project src/PrReviewAgent -- "Посмотри PR 1"
 // Только инструмент: dotnet run --project src/PrReviewAgent -- --tool '{"pr_number": 1, "path": null}'

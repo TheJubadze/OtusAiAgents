@@ -1,8 +1,10 @@
+using PrReviewAgent.Agents;
 using PrReviewAgent.Skills;
-using PrReviewAgent.Tools;
-using static PrReviewAgent.Tests.FakeModel;
+using PrReviewAgent.Tests.Fakes;
+using PrReviewAgent.Tools.GetPrChanges;
+using static PrReviewAgent.Tests.Fakes.FakeModel;
 
-namespace PrReviewAgent.Tests;
+namespace PrReviewAgent.Tests.Agents;
 
 public class AgentTests
 {

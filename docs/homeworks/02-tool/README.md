@@ -6,11 +6,11 @@
 
 | Пункт задания | Где |
 |---|---|
-| Функция (API) | [GetPrChangesTool.cs](../src/PrReviewAgent/Tools/GetPrChangesTool.cs), запросы к GitHub в [GitHubSource.cs](../src/PrReviewAgent/PullRequests/GitHubSource.cs) |
-| JSON-схема | [get_pr_changes.json](../src/PrReviewAgent/Tools/get_pr_changes.json) |
-| Вызов через LLM | [Agent.cs](../src/PrReviewAgent/Agent.cs), модель в [OpenRouterModel.cs](../src/PrReviewAgent/Models/OpenRouterModel.cs) |
-| SOP | [SKILL.md](../src/PrReviewAgent/Skills/review-pr/SKILL.md) |
-| Обработка ошибок | [Retry.cs](../src/PrReviewAgent/Http/Retry.cs) и таблица ниже |
+| Функция (API) | [GetPrChangesTool.cs](../../../src/PrReviewAgent/Tools/GetPrChanges/GetPrChangesTool.cs), запросы к GitHub в [GitHubSource.cs](../../../src/PrReviewAgent/PullRequests/GitHub/GitHubSource.cs) |
+| JSON-схема | [get_pr_changes.json](../../../src/PrReviewAgent/Tools/GetPrChanges/get_pr_changes.json) |
+| Вызов через LLM | [Agent.cs](../../../src/PrReviewAgent/Agents/Agent.cs), модель в [OpenRouterModel.cs](../../../src/PrReviewAgent/Models/OpenRouterModel.cs) |
+| SOP | [SKILL.md](../../../src/PrReviewAgent/Skills/review-pr/SKILL.md) |
+| Обработка ошибок | [Retry.cs](../../../src/PrReviewAgent/Http/Retry.cs) и таблица ниже |
 
 ## Как запустить
 
@@ -20,7 +20,7 @@
 dotnet run --project src/PrReviewAgent -- "Посмотри PR 1"
 ```
 
-По умолчанию агент смотрит PR в учебном форке [TheJubadze/eShopOnWeb](https://github.com/TheJubadze/eShopOnWeb/pull/1). Другой репозиторий задаётся переменной `PR_REPO`, например `NimblePros/eShopOnWeb`. Остальные настройки описаны в [Settings.cs](../src/PrReviewAgent/Settings.cs).
+По умолчанию агент смотрит PR в учебном форке [TheJubadze/eShopOnWeb](https://github.com/TheJubadze/eShopOnWeb/pull/1). Другой репозиторий задаётся переменной `PR_REPO`, например `NimblePros/eShopOnWeb`. Остальные настройки описаны в [Settings.cs](../../../src/PrReviewAgent/Configuration/Settings.cs).
 
 Тесты работают без ключа и без сети:
 
@@ -30,7 +30,7 @@ dotnet test
 
 ## Пример
 
-В учебном PR спрятана ошибка: вход пользователя может упасть, если в корзине слишком много товара ([правильный ответ](../training-prs.md)). Ответ агента, сокращённо:
+В учебном PR спрятана ошибка: вход пользователя может упасть, если в корзине слишком много товара ([правильный ответ](../../training-prs.md)). Ответ агента, сокращённо:
 
 ```text
 [шаг 1: модель вызывает get_pr_changes {"pr_number": 1, "path": null}]

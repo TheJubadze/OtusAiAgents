@@ -1,8 +1,9 @@
 using System.Text.Json.Nodes;
 using PrReviewAgent.PullRequests;
-using PrReviewAgent.Tools;
+using PrReviewAgent.Tests.Fakes;
+using PrReviewAgent.Tools.GetPrChanges;
 
-namespace PrReviewAgent.Tests;
+namespace PrReviewAgent.Tests.Tools;
 
 public class GetPrChangesToolTests
 {
