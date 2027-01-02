@@ -1,0 +1,29 @@
+<Solution>
+
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+
+  <Folder Name="/docs/">
+    <File Path="docs/training-prs.md" />
+  </Folder>
+  <Folder Name="/docs/homeworks/" />
+  <Folder Name="/docs/homeworks/01-architecture/">
+    <File Path="docs/homeworks/01-architecture/README.md" />
+  </Folder>
+  <Folder Name="/docs/homeworks/02-tool/">
+    <File Path="docs/homeworks/02-tool/README.md" />
+  </Folder>
+
+  <Folder Name="/src/">
+    <Project Path="src/PrReviewAgent/PrReviewAgent.csproj" />
+  </Folder>
+
+  <Folder Name="/tests/">
+    <Project Path="tests/PrReviewAgent.Tests/PrReviewAgent.Tests.csproj" />
+  </Folder>
+
+</Solution>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Tools/GetPrChanges/get_pr_changes.json" LogicalName="get_pr_changes.json" />
+    <EmbeddedResource Include="Skills/review-pr/SKILL.md" LogicalName="review-pr" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrReviewAgent.Tests" />
+  </ItemGroup>
+
+</Project>

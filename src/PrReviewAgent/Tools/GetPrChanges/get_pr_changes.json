@@ -1,0 +1,20 @@
+{
+  "name": "get_pr_changes",
+  "description": "Возвращает описание pull request'а, список изменённых файлов и изменения в них (diff). Вызывай первым при ревью любого PR. Не показывает код вокруг изменений и не меняет PR.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "pr_number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Номер PR, например 1"
+      },
+      "path": {
+        "type": ["string", "null"],
+        "description": "Путь к одному файлу, если нужен его diff целиком. null – все файлы PR"
+      }
+    },
+    "required": ["pr_number", "path"],
+    "additionalProperties": false
+  }
+}
