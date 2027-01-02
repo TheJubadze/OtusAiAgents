@@ -153,15 +153,12 @@ class Agent(IChatModel model, GetPrChangesTool tool, bool useSop)
             return ToolException.ToResult("UNKNOWN_TOOL", $"Инструмента {name} нет.",
                 $"Доступен только {GetPrChangesTool.Name}.");
 
-        // Защита от зацикливания: повторять можно только после временной ошибки.
-        if (alreadyCalled.Contains(arguments))
+        // Защита от зацикливания. Временные сбои уже повторил код, модели повторять незачем.
+        if (!alreadyCalled.Add(arguments))
             return ToolException.ToResult("REPEATED_CALL", "Такой вызов уже был.",
                 "Используй прошлый результат или ответь пользователю.");
 
-        var result = await tool.ExecuteAsync(arguments);
-        if ((string?)result["error"] != "TRANSIENT") alreadyCalled.Add(arguments);
-
-        return result;
+        return await tool.ExecuteAsync(arguments);
     }
 
     static void Log(string text) => Console.Error.WriteLine($"[{text}]");
@@ -178,6 +175,10 @@ interface IChatModel
 class OpenRouterModel : IChatModel
 {
     const int MaxAnswerTokens = 8_000;
+
+    // Адрес можно заменить на любой сервис с таким же форматом API.
+    static readonly string Url = Environment.GetEnvironmentVariable("LLM_API_URL")
+        ?? "https://openrouter.ai/api/v1/chat/completions";
 
     readonly HttpClient http = new() { Timeout = TimeSpan.FromMinutes(2) };
     readonly string model;
@@ -205,17 +206,29 @@ class OpenRouterModel : IChatModel
         JsonNode? body;
         try
         {
-            using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
-            using var response = await http.PostAsync("https://openrouter.ai/api/v1/chat/completions", content);
-            body = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+            using var response = await Retry.SendAsync("Модель",
+                () => http.PostAsync(Url, new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json")),
+                retryOn: status => status == HttpStatusCode.TooManyRequests || Retry.IsServerError(status));
 
-            if (!response.IsSuccessStatusCode || body?["error"] is not null)
-                throw new ModelException($"{(int)response.StatusCode}: {body?["error"]?["message"]}");
+            if (!response.IsSuccessStatusCode) throw ToError((int)response.StatusCode);
+            body = JsonNode.Parse(await response.Content.ReadAsStringAsync());
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        catch (TaskCanceledException)
         {
-            throw new ModelException("сервис не ответил или прислал непонятный ответ.");
+            throw new ModelException("не дождались ответа за 2 минуты.");
         }
+        catch (HttpRequestException)
+        {
+            throw new ModelException("нет связи с сервисом. Проверьте интернет.");
+        }
+        catch (JsonException)
+        {
+            throw new ModelException("сервис прислал непонятный ответ.");
+        }
+
+        // OpenRouter может прислать ошибку и с кодом 200.
+        if (body?["error"] is { } error)
+            throw ToError(error["code"] is JsonValue code && code.TryGetValue<int>(out var number) ? number : 0);
 
         var usage = body?["usage"];
         Console.Error.WriteLine($"[токены: {usage?["prompt_tokens"]} + {usage?["completion_tokens"]}, цена: ${usage?["cost"]}]");
@@ -230,9 +243,62 @@ class OpenRouterModel : IChatModel
 
         return message;
     }
+
+    static ModelException ToError(int code) => new(code switch
+    {
+        400 or 404 => $"запрос отклонён (код {code}). Проверьте имя модели в переменной MODEL.",
+        401 => "ключ не подошёл (код 401). Проверьте OPENROUTER_API_KEY.",
+        402 => "закончились средства или лимит ключа (код 402).",
+        403 => "доступ запрещён (код 403).",
+        429 => "слишком много запросов (код 429). Подождите и попробуйте снова.",
+        >= 500 => $"сбой на стороне сервиса (код {code}). Попробуйте позже.",
+        _ => $"неизвестная ошибка (код {code})."
+    });
 }
 
 class ModelException(string message) : Exception(message);
+
+
+// ---------- Повтор при временном сбое ----------
+
+static class Retry
+{
+    const int MaxAttempts = 3;
+    static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(20);
+
+    public static bool IsServerError(HttpStatusCode status) => status >= HttpStatusCode.InternalServerError;
+
+    // Повторяются только запросы без побочных эффектов: чтение PR и вопрос к модели.
+    // Превышение времени ожидания не повторяется: иначе пользователь ждал бы втрое дольше.
+    public static async Task<HttpResponseMessage> SendAsync(string service,
+        Func<Task<HttpResponseMessage>> send, Func<HttpStatusCode, bool> retryOn)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var wait = TimeSpan.FromSeconds(attempt == 1 ? 1 : 3);
+            string reason;
+            try
+            {
+                var response = await send();
+                if (attempt == MaxAttempts || !retryOn(response.StatusCode)) return response;
+
+                // Сервис сам сказал, сколько ждать. Если слишком долго, сразу сообщаем об ошибке.
+                if (response.Headers.RetryAfter?.Delta is { } asked) wait = asked;
+                if (wait > MaxWait) return response;
+
+                reason = $"код {(int)response.StatusCode}";
+                response.Dispose();
+            }
+            catch (HttpRequestException) when (attempt < MaxAttempts)
+            {
+                reason = "нет связи";
+            }
+
+            Console.Error.WriteLine($"[{service}: {reason}, повтор через {wait.TotalSeconds:0} с]");
+            await Task.Delay(wait);
+        }
+    }
+}
 
 
 // ---------- Инструмент: проверяет аргументы, вызывает источник, готовит ответ для модели ----------
@@ -283,6 +349,13 @@ class GetPrChangesTool(IPullRequestSource source)
         {
             // Ошибка – тоже ответ: модель узнаёт, что случилось и что делать дальше.
             return ToolException.ToResult(e.Code, e.Message, e.Hint);
+        }
+        catch (Exception e)
+        {
+            // Непредвиденное, например GitHub изменил формат ответа. Подробности – человеку, а не модели.
+            Console.Error.WriteLine($"[сбой инструмента: {e.GetType().Name}: {e.Message}]");
+            return ToolException.ToResult("UNEXPECTED", "Внутренняя ошибка инструмента.",
+                "Не повторяй вызов. Сообщи пользователю, что получить PR не удалось.");
         }
     }
 
@@ -394,13 +467,20 @@ class GitHubSource : IPullRequestSource
 {
     const int PageSize = 100;            // максимум GitHub за один запрос
 
+    const string TransientHint = "Не вызывай инструмент снова. Сообщи пользователю и предложи попробовать позже.";
+
     readonly HttpClient http;
+    readonly string repository;
 
     public GitHubSource(string repository)
     {
+        this.repository = repository;
+
+        // Другой адрес нужен для GitHub на своём сервере и для проверки сбоев.
+        var api = Environment.GetEnvironmentVariable("GITHUB_API_URL") ?? "https://api.github.com";
         http = new HttpClient
         {
-            BaseAddress = new Uri($"https://api.github.com/repos/{repository}/"),
+            BaseAddress = new Uri($"{api}/repos/{repository}/"),
             Timeout = TimeSpan.FromSeconds(15)
         };
         http.DefaultRequestHeaders.Add("User-Agent", "pr-review-agent");
@@ -436,18 +516,17 @@ class GitHubSource : IPullRequestSource
     {
         try
         {
-            using var response = await http.GetAsync(url);
+            using var response = await Retry.SendAsync("GitHub", () => http.GetAsync(url), Retry.IsServerError);
             if (!response.IsSuccessStatusCode) throw ToError(response, number);
             return JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
-            throw new ToolException("TRANSIENT", "GitHub не ответил.",
-                "Временная проблема. Можно повторить один раз, затем сообщить пользователю.");
+            throw new ToolException("TRANSIENT", "GitHub не ответил.", TransientHint);
         }
     }
 
-    static ToolException ToError(HttpResponseMessage response, int number)
+    ToolException ToError(HttpResponseMessage response, int number)
     {
         var limitReached = response.StatusCode == HttpStatusCode.TooManyRequests
             || response.StatusCode == HttpStatusCode.Forbidden
@@ -460,12 +539,12 @@ class GitHubSource : IPullRequestSource
 
         return response.StatusCode switch
         {
-            HttpStatusCode.NotFound => new("NOT_FOUND", $"PR {number} не найден.",
+            HttpStatusCode.NotFound => new("NOT_FOUND", $"PR {number} не найден в репозитории {repository}.",
                 "Не подбирай другие номера. Попроси пользователя проверить номер PR."),
             HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new("PERMISSION", "Нет доступа к репозиторию.",
                 "Не повторяй вызов. Сообщи пользователю о проблеме с доступом."),
             >= HttpStatusCode.InternalServerError => new("TRANSIENT", $"Ошибка на стороне GitHub: {(int)response.StatusCode}.",
-                "Временная проблема. Можно повторить один раз, затем сообщить пользователю."),
+                TransientHint),
             _ => new("UNEXPECTED", $"Неожиданный ответ GitHub: {(int)response.StatusCode}.",
                 "Не повторяй вызов. Сообщи пользователю код ответа.")
         };
